@@ -1,5 +1,11 @@
 package com.wortart.app.ui.rules
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import com.wortart.app.ui.components.AppIcon
 import com.wortart.app.ui.components.LocalShowBengali
 import com.wortart.app.ui.components.noBn
@@ -130,21 +136,64 @@ private fun LessonsList(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             } else {
+                // An open lesson is split into several list items, so only the parts on screen are
+                // built while scrolling (one huge item made the list stutter).
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 16.dp),
                 ) {
-                    items(lessons, key = { it.id }) { lesson ->
-                        LessonCard(
-                            lesson = lesson,
-                            expanded = expandedId == lesson.id,
-                            answers = state.answers,
-                            onToggle = { expandedId = if (expandedId == lesson.id) null else lesson.id },
-                            onAnswerQuiz = onAnswerQuiz,
-                        )
+                    lessons.forEach { lesson ->
+                        val expanded = expandedId == lesson.id
+                        item(key = lesson.id) {
+                            Box(modifier = Modifier.padding(bottom = if (expanded) 0.dp else 12.dp)) {
+                                LessonHeader(
+                                    lesson = lesson,
+                                    expanded = expanded,
+                                    onToggle = { expandedId = if (expanded) null else lesson.id },
+                                )
+                            }
+                        }
+                        if (expanded) {
+                            item(key = "${lesson.id}:summary") {
+                                LessonBodyItem(isLast = lesson.blocks.isEmpty() && lesson.quiz.isEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(text = lesson.summary.en, color = WortArtColors.TextSecondary, fontSize = 15.sp)
+                                        if (LocalShowBengali.current) {
+                                            Text(text = lesson.summary.bn, color = WortArtColors.GoldLight, fontSize = 15.sp)
+                                        }
+                                    }
+                                }
+                            }
+                            itemsIndexed(lesson.blocks, key = { index, _ -> "${lesson.id}:b$index" }) { index, block ->
+                                LessonBodyItem(isLast = index == lesson.blocks.lastIndex && lesson.quiz.isEmpty()) {
+                                    LessonBlockView(block)
+                                }
+                            }
+                            itemsIndexed(lesson.quiz, key = { index, _ -> "${lesson.id}:q$index" }) { index, quiz ->
+                                val key = "${lesson.id}:$index"
+                                val question = remember(key) { quiz.toChoiceQuestion() }
+                                LessonBodyItem(isLast = index == lesson.quiz.lastIndex) {
+                                    if (question != null) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(
+                                                text = "Quick check",
+                                                color = WortArtColors.TextPrimary,
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                            )
+                                            ChoiceQuestionView(
+                                                question = question,
+                                                selected = state.answers[key],
+                                                onSelect = { option -> onAnswerQuiz(key, option) },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            item(key = "${lesson.id}:gap") { Spacer(Modifier.height(12.dp)) }
+                        }
                     }
                 }
             }
@@ -153,14 +202,17 @@ private fun LessonsList(
 }
 
 @Composable
-private fun LessonCard(
+private fun LessonHeader(
     lesson: Lesson,
     expanded: Boolean,
-    answers: Map<String, String>,
     onToggle: () -> Unit,
-    onAnswerQuiz: (String, String) -> Unit,
 ) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(
+        topStart = 20.dp,
+        topEnd = 20.dp,
+        bottomStart = if (expanded) 0.dp else 20.dp,
+        bottomEnd = if (expanded) 0.dp else 20.dp,
+    )
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         label = "lessonChevron",
@@ -226,40 +278,30 @@ private fun LessonCard(
             )
         }
 
-        AnimatedVisibility(visible = expanded) {
-            Column(
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(text = lesson.summary.en, color = WortArtColors.TextSecondary, fontSize = 15.sp)
-                    if (LocalShowBengali.current) Text(text = lesson.summary.bn, color = WortArtColors.GoldLight, fontSize = 15.sp)
-                }
+    }
+}
 
-                lesson.blocks.forEach { block -> LessonBlockView(block) }
-
-                lesson.quiz.forEachIndexed { index, quiz ->
-                    val key = "${lesson.id}:$index"
-                    val question = remember(key) { quiz.toChoiceQuestion() }
-                    if (question != null) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Quick check",
-                                color = WortArtColors.TextPrimary,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            ChoiceQuestionView(
-                                question = question,
-                                selected = answers[key],
-                                onSelect = { option -> onAnswerQuiz(key, option) },
-                            )
-                        }
-                    }
+/** One slice of an open lesson, drawn so the slices together look like one card. */
+@Composable
+private fun LessonBodyItem(isLast: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    val shape = if (isLast) RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp) else RectangleShape
+    val line = WortArtColors.Gold.copy(alpha = 0.5f)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(WortArtColors.Surface)
+            .drawBehind {
+                val width = 1.dp.toPx()
+                drawLine(line, Offset(width / 2, 0f), Offset(width / 2, size.height), width)
+                drawLine(line, Offset(size.width - width / 2, 0f), Offset(size.width - width / 2, size.height), width)
+                if (isLast) {
+                    drawLine(line, Offset(0f, size.height - width / 2), Offset(size.width, size.height - width / 2), width)
                 }
             }
-        }
-    }
+            .padding(start = 16.dp, end = 16.dp, top = 7.dp, bottom = if (isLast) 16.dp else 7.dp),
+        content = content,
+    )
 }
 
 @Composable

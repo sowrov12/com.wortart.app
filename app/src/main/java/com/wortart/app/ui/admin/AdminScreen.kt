@@ -116,7 +116,7 @@ fun AdminScreen(
         }
 
         Text(
-            text = "Find a user by User ID or email, then set their Premium.",
+            text = "Find a user by User ID or email, then set their Membership.",
             color = WortArtColors.TextSecondary,
             fontSize = 14.sp,
         )
@@ -362,7 +362,7 @@ private fun FoundUserCard(
 
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Enable or extend Premium",
+            text = "Enable or extend Membership",
             color = WortArtColors.TextSecondary,
             fontSize = 13.sp,
         )
@@ -388,7 +388,7 @@ private fun FoundUserCard(
             border = BorderStroke(1.dp, WortArtColors.Wrong.copy(alpha = 0.6f)),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = WortArtColors.Wrong),
         ) {
-            Text(text = "Remove Premium")
+            Text(text = "Remove Membership")
         }
     }
 }

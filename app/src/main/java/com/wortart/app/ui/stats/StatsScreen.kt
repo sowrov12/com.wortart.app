@@ -1,5 +1,19 @@
 package com.wortart.app.ui.stats
 
+import java.util.Locale
+import java.time.format.DateTimeFormatter
+import java.time.YearMonth
+import java.time.LocalDate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.fillMaxHeight
 import com.wortart.app.ui.components.AppIcon
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -138,6 +152,7 @@ fun StatsScreen(
             days = summary.streakDays,
             practicedToday = summary.practicedToday,
             week = summary.weeklyActivity,
+            history = summary.practiceHistory,
         )
 
         if (summary.achievements.isNotEmpty()) {
@@ -273,7 +288,12 @@ private fun StatTile(
 }
 
 @Composable
-private fun StreakCard(days: Int, practicedToday: Boolean, week: List<DayActivity>) {
+private fun StreakCard(
+    days: Int,
+    practicedToday: Boolean,
+    week: List<DayActivity>,
+    history: Map<Long, Int>,
+) {
     val shape = RoundedCornerShape(20.dp)
     Column(
         modifier = Modifier
@@ -309,9 +329,7 @@ private fun StreakCard(days: Int, practicedToday: Boolean, week: List<DayActivit
                 )
             }
         }
-        if (week.isNotEmpty()) {
-            WeekBars(week)
-        }
+        MonthCalendar(history = history)
     }
 }
 
@@ -321,6 +339,104 @@ private fun streakMessage(days: Int, practicedToday: Boolean): String = when {
     practicedToday -> "You practiced today. Great job!"
     days > 0 -> "Practice today to keep your streak alive."
     else -> "Answer a flashcard to start your streak."
+}
+
+/**
+ * A month calendar: days with at least one answered card are gold, and days in a row in the same
+ * week are joined into one band. The arrows change the month (not past the current month).
+ */
+@Composable
+private fun MonthCalendar(history: Map<Long, Int>) {
+    var month by remember { mutableStateOf(YearMonth.now()) }
+    val today = LocalDate.now()
+    val first = month.atDay(1)
+    val leading = first.dayOfWeek.value % 7 // Sunday is the first column
+    val dayCount = month.lengthOfMonth()
+    val rowCount = (leading + dayCount + 6) / 7
+    val shape = RoundedCornerShape(16.dp)
+    val title = month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)).uppercase(Locale.ENGLISH)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .border(1.dp, WortArtColors.Border, shape)
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            IconButton(onClick = { month = month.minusMonths(1) }) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous month", tint = WortArtColors.TextPrimary)
+            }
+            Text(text = title, color = WortArtColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            IconButton(onClick = { month = month.plusMonths(1) }, enabled = month < YearMonth.now()) {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Next month",
+                    tint = if (month < YearMonth.now()) WortArtColors.TextPrimary else WortArtColors.TextMuted,
+                )
+            }
+        }
+        Row(modifier = Modifier.fillMaxWidth()) {
+            listOf("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa").forEach { name ->
+                Text(
+                    text = name,
+                    color = WortArtColors.TextSecondary,
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        for (row in 0 until rowCount) {
+            Row(modifier = Modifier.fillMaxWidth().height(40.dp)) {
+                for (column in 0 until 7) {
+                    val dayNumber = row * 7 + column - leading + 1
+                    if (dayNumber < 1 || dayNumber > dayCount) {
+                        Spacer(Modifier.weight(1f))
+                        continue
+                    }
+                    val date = month.atDay(dayNumber)
+                    fun practiced(offset: Int): Boolean = (history[date.toEpochDay() + offset] ?: 0) > 0
+                    val done = practiced(0)
+                    val joinLeft = done && column > 0 && dayNumber > 1 && practiced(-1)
+                    val joinRight = done && column < 6 && dayNumber < dayCount && practiced(1)
+                    val radius = 20.dp
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .padding(start = if (joinLeft) 0.dp else 3.dp, end = if (joinRight) 0.dp else 3.dp)
+                            .clip(
+                                RoundedCornerShape(
+                                    topStart = if (joinLeft) 0.dp else radius,
+                                    bottomStart = if (joinLeft) 0.dp else radius,
+                                    topEnd = if (joinRight) 0.dp else radius,
+                                    bottomEnd = if (joinRight) 0.dp else radius,
+                                ),
+                            )
+                            .background(if (done) WortArtColors.Gold else Color.Transparent),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = dayNumber.toString(),
+                            color = when {
+                                done -> WortArtColors.OnGold
+                                date == today -> WortArtColors.Gold
+                                else -> WortArtColors.TextPrimary.copy(alpha = 0.8f)
+                            },
+                            fontSize = 16.sp,
+                            fontWeight = if (done || date == today) FontWeight.Bold else FontWeight.Medium,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** One bar per day of the last week. The height shows how many cards were answered. */

@@ -72,4 +72,6 @@ data class VocabEntity(
     val antonymMeaning: String? = null,
     /** A wrong antonym option, already formatted like "klein — small / ছোট". */
     val antonymWrong: String? = null,
+    /** The six present-tense forms from the sheet, separated by commas (ich ... sie). */
+    val conjugation: String? = null,
 )

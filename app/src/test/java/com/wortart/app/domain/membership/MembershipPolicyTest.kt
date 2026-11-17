@@ -69,7 +69,7 @@ class MembershipPolicyTest {
     fun statusTextForActiveMembers() {
         val text = MembershipPolicy.statusText(profile(true, now + 8 * day), now, ZoneOffset.UTC)
 
-        assertEquals("Premium member · until 23 Jan 2027 (8 days left)", text)
+        assertEquals("Membership · until 23 Jan 2027 (8 days left)", text)
     }
 
     @Test

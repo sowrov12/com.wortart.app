@@ -6,5 +6,5 @@ object SupportConfig {
      * Set this to your support email address. While it is empty, the "Member activation"
      * card on the Members screen is hidden.
      */
-    const val EMAIL = ""
+    const val EMAIL = "artiklo.app@gmail.com"
 }

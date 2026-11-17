@@ -225,7 +225,7 @@ class MembersViewModelTest {
 
         val state = f.viewModel.uiState.value
         assertTrue(state.isMemberActive)
-        assertTrue(state.statusText, state.statusText.startsWith("Premium member"))
+        assertTrue(state.statusText, state.statusText.startsWith("Membership"))
         assertTrue(state.statusText, state.statusText.contains("(5 days left)"))
         assertFalse(state.isAdmin)
     }

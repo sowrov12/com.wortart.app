@@ -42,11 +42,11 @@ class ActivityHistoryTest {
 
     @Test
     fun oldDaysAreForgotten() {
-        val history = mapOf(today - 100 to 9, today - 59 to 2)
+        val history = mapOf(today - 1000 to 9, today - 729 to 2)
 
         val updated = ActivityHistory.add(history, today)
 
-        assertEquals(mapOf(today - 59 to 2, today to 1), updated)
+        assertEquals(mapOf(today - 729 to 2, today to 1), updated)
     }
 
     @Test

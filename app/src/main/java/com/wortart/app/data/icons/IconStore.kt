@@ -1,6 +1,7 @@
 package com.wortart.app.data.icons
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Xml
 import androidx.compose.ui.graphics.ImageBitmap
@@ -40,9 +41,27 @@ class IconStore(context: Context) {
     /** Loaded icons by [iconKey]. */
     val icons: StateFlow<Map<String, ImageBitmap>> = state.asStateFlow()
 
-    /** Shows the saved icons first, then downloads new or changed ones. Nothing is ever deleted. */
+    /**
+     * Shows the icons that are already on the phone, right away. Only the small copies are read,
+     * which is quick, so this can run at app start before the first screen is drawn.
+     */
+    fun loadSavedNow() {
+        val loaded = HashMap<String, ImageBitmap>()
+        dir.listFiles { f -> f.name.endsWith(SMALL_SUFFIX) }?.forEach { file ->
+            BitmapFactory.decodeFile(file.path)?.let { loaded[file.name.removeSuffix(SMALL_SUFFIX)] = it.asImageBitmap() }
+        }
+        if (loaded.isNotEmpty()) state.value = state.value + loaded
+    }
+
+    /** Makes the small copies that are missing, then downloads new or changed icons. Nothing is ever deleted. */
     suspend fun sync() = withContext(Dispatchers.IO) {
-        loadSaved()
+        // Icons saved by an older version have no small copy yet; make it once.
+        dir.listFiles { f -> f.name.endsWith(".img") }?.forEach { file ->
+            val key = file.name.removeSuffix(".img")
+            if (!File(dir, key + SMALL_SUFFIX).exists()) {
+                makeSmall(file, key)?.let { bitmap -> state.value = state.value + (key to bitmap) }
+            }
+        }
         val entries = runCatching { fetchSheet() }.getOrNull().orEmpty().ifEmpty { bundled() }
         for ((name, link) in entries) {
             val key = iconKey(name)
@@ -51,28 +70,30 @@ class IconStore(context: Context) {
             if (file.exists() && prefs.getString(key, null) == link) continue
             if (download(id, file)) {
                 prefs.edit().putString(key, link).apply()
-                decode(file)?.let { bitmap -> state.value = state.value + (key to bitmap) }
+                makeSmall(file, key)?.let { bitmap -> state.value = state.value + (key to bitmap) }
             }
         }
     }
 
-    private fun loadSaved() {
-        val loaded = HashMap<String, ImageBitmap>()
-        dir.listFiles { f -> f.name.endsWith(".img") }?.forEach { file ->
-            decode(file)?.let { loaded[file.name.removeSuffix(".img")] = it }
-        }
-        if (loaded.isNotEmpty()) state.value = state.value + loaded
-    }
-
-    /** Decodes a smaller copy so dozens of icons stay light on memory. */
-    private fun decode(file: File): ImageBitmap? {
+    /** Saves a small PNG copy of the icon (screens show icons at most about 40 dp wide). */
+    private fun makeSmall(file: File, key: String): ImageBitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var sample = 1
         while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= TARGET_SIZE) sample *= 2
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        return BitmapFactory.decodeFile(file.path, options)?.asImageBitmap()
+        val decoded = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+            ?: return null
+        val scale = TARGET_SIZE.toFloat() / max(decoded.width, decoded.height)
+        val small = if (scale < 1f) {
+            Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1), (decoded.height * scale).toInt().coerceAtLeast(1), true)
+        } else {
+            decoded
+        }
+        runCatching {
+            File(dir, key + SMALL_SUFFIX).outputStream().use { small.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        return small.asImageBitmap()
     }
 
     private fun download(id: String, target: File): Boolean {
@@ -240,6 +261,7 @@ class IconStore(context: Context) {
     private companion object {
         /** The sheet with the icon list. */
         const val SHEET_ID = "1mwH30lKEhKw4gfh9T-Hpl60O2jnAFb25"
-        const val TARGET_SIZE = 256
+        const val TARGET_SIZE = 144
+        const val SMALL_SUFFIX = ".s.png"
     }
 }

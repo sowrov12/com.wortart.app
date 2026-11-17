@@ -56,7 +56,13 @@ fun buildWordDetails(card: VocabEntity): WordDetailsContent {
 }
 
 private fun verbSections(card: VocabEntity): List<DetailSection> = buildList {
-    val present = PresentTense.forms(card)
+    // The six forms from the sheet when there are some; otherwise the rule-based present tense.
+    val sheetForms = card.conjugation
+        ?.split(',')
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+        ?.takeIf { it.size == PresentTense.PRONOUNS.size }
+    val present = sheetForms ?: PresentTense.forms(card)
     if (present != null) {
         add(
             DetailSection.Table(

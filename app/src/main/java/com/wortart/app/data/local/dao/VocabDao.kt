@@ -44,6 +44,12 @@ abstract class VocabDao {
     @Query("DELETE FROM vocab_table")
     abstract suspend fun deleteAll()
 
+    @Query("SELECT * FROM vocab_table WHERE category IN (:categories)")
+    abstract suspend fun getByCategories(categories: List<String>): List<VocabEntity>
+
+    @Query("UPDATE vocab_table SET isFavorite = 1 WHERE word IN (:words)")
+    abstract suspend fun markFavoriteWords(words: List<String>)
+
     @Query("SELECT * FROM vocab_table WHERE isFavorite = 1")
     abstract suspend fun getFavorites(): List<VocabEntity>
 
@@ -57,9 +63,11 @@ abstract class VocabDao {
     /** Replaces the whole dataset (old words that are no longer shipped disappear) and keeps favorites. */
     @Transaction
     open suspend fun replaceAllPreservingFavorites(items: List<VocabEntity>) {
-        val favoriteIds = getFavoriteIds().toSet()
+        val favorites = getFavorites()
+        val favoriteIds = favorites.map { it.id }.toSet()
+        val favoriteWords = favorites.map { it.word }.toSet()
         deleteAll()
-        upsertAll(items.map { it.copy(isFavorite = it.id in favoriteIds) })
+        upsertAll(items.map { it.copy(isFavorite = it.id in favoriteIds || it.word in favoriteWords) })
     }
 
     @Query("UPDATE vocab_table SET isFavorite = :isFavorite WHERE id = :id")

@@ -13,7 +13,7 @@ import com.wortart.app.data.local.entity.VocabEntity
 
 @Database(
     entities = [VocabEntity::class, UserStats::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class WortArtDatabase : RoomDatabase() {
@@ -23,6 +23,13 @@ abstract class WortArtDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "wortart.db"
+
+        /** Adds the present-tense forms column. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE vocab_table ADD COLUMN conjugation TEXT")
+            }
+        }
 
         /** Adds the flashcard set columns; favorites and statistics are kept. */
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -47,7 +54,7 @@ abstract class WortArtDatabase : RoomDatabase() {
                     DATABASE_NAME,
                 )
                     // Task 1.2 will add .createFromAsset("databases/wortart_seed.db") here.
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }

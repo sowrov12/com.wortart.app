@@ -33,6 +33,7 @@ class StatsViewModel(
             val summary = StatsCalculator.summary(stats, today)
             summary.copy(
                 weeklyActivity = activityLog.lastDays(today, 7),
+                practiceHistory = activityLog.history(),
                 achievements = Achievements.from(summary),
             )
         }

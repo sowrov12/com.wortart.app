@@ -22,7 +22,7 @@ data class AdminUiState(
     /** The text in the "User ID or email" field. */
     val query: String = "",
     val foundUser: UserProfile? = null,
-    /** Status line of [foundUser], e.g. "Premium member · until …". */
+    /** Status line of [foundUser], e.g. "Membership · until …". */
     val foundUserStatus: String = "",
     /** The last search found nobody. */
     val notFound: Boolean = false,
@@ -32,7 +32,7 @@ data class AdminUiState(
 )
 
 /**
- * The in-app admin panel: approve or reject invitations and enable or extend Premium for
+ * The in-app admin panel: approve or reject invitations and enable or extend Membership for
  * a single user. Firestore rules decide who may do this; the screen only hides the entry
  * point from non-admins.
  */
@@ -90,7 +90,7 @@ class AdminViewModel(
         }
     }
 
-    /** Enables Premium for the found user, or adds [days] to a running membership. */
+    /** Enables Membership for the found user, or adds [days] to a running membership. */
     fun extendMembership(days: Int) {
         val user = state.value.foundUser ?: return
         work {

@@ -16,6 +16,8 @@ data class StatsSummary(
     val perfectPronunciations: Int = 0,
     /** Answers per day for the last 7 days, oldest first. */
     val weeklyActivity: List<DayActivity> = emptyList(),
+    /** Answers per day for the month calendar (epoch day to answers). */
+    val practiceHistory: Map<Long, Int> = emptyMap(),
     val achievements: List<Achievement> = emptyList(),
 ) {
     val practiceTimeLabel: String get() = formatPracticeTime(practiceTimeSeconds)

@@ -21,6 +21,16 @@ class PrefsActivityLog(context: Context) : ActivityLog {
         ActivityHistory.lastDays(ActivityHistory.decode(prefs.getString(KEY, null)), today, days)
 
     @Synchronized
+    override fun history(): Map<Long, Int> = ActivityHistory.decode(prefs.getString(KEY, null))
+
+    @Synchronized
+    override fun merge(days: Map<Long, Int>) {
+        val current = ActivityHistory.decode(prefs.getString(KEY, null)).toMutableMap()
+        for ((day, count) in days) current[day] = maxOf(current[day] ?: 0, count)
+        prefs.edit().putString(KEY, ActivityHistory.encode(current)).apply()
+    }
+
+    @Synchronized
     override fun clear() {
         prefs.edit().remove(KEY).apply()
     }

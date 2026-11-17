@@ -266,6 +266,7 @@ object VocabSheetImporter {
             pz2Wrong = if (participleWrong.size == 2) participleWrong.joinToString("|") else null,
             prefixBlankDe = prefixGapText,
             prefixBlankTitle = prefixGapTitle,
+            conjugation = row["verb conjugation"].orEmpty().trim().ifEmpty { null },
         )
     }
 

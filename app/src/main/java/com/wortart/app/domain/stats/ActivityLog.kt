@@ -11,7 +11,7 @@ data class DayActivity(val epochDay: Long, val answers: Int)
 object ActivityHistory {
 
     /** Older days are dropped so the stored history stays small. */
-    const val KEEP_DAYS = 60
+    const val KEEP_DAYS = 730
 
     /** Reads "19999:5,20000:3" into a map. Broken parts are skipped. */
     fun decode(text: String?): Map<Long, Int> {
@@ -55,6 +55,13 @@ object ActivityHistory {
 /** Remembers how many cards were answered on each day. */
 interface ActivityLog {
     fun recordAnswer(day: Long)
+
+    /** Answers per day for every day that is remembered (for the month calendar). */
+    fun history(): Map<Long, Int> = emptyMap()
+
+    /** Adds days from another copy of the progress (the cloud backup); the larger count wins. */
+    fun merge(days: Map<Long, Int>) = Unit
+
     fun lastDays(today: Long, days: Int = 7): List<DayActivity>
     fun clear()
 }

@@ -25,7 +25,7 @@ object MembershipPolicy {
         return expiry > now
     }
 
-    /** One line for the Members screen, e.g. "Premium member · until 3 Nov 2026 (8 days left)". */
+    /** One line for the Members screen, e.g. "Membership · until 3 Nov 2026 (8 days left)". */
     fun statusText(profile: UserProfile?, now: Long, zone: ZoneId = ZoneId.systemDefault()): String {
         val expiry = profile?.membershipExpiry
         return when {
@@ -33,7 +33,7 @@ object MembershipPolicy {
                 val millisLeft = expiry!! - now
                 val daysLeft = (millisLeft + DAY_MILLIS - 1) / DAY_MILLIS
                 val dayWord = if (daysLeft == 1L) "day" else "days"
-                "Premium member · until ${formatDate(expiry, zone)} ($daysLeft $dayWord left)"
+                "Membership · until ${formatDate(expiry, zone)} ($daysLeft $dayWord left)"
             }
             expiry != null -> "Membership expired on ${formatDate(expiry, zone)}"
             else -> "No active membership"

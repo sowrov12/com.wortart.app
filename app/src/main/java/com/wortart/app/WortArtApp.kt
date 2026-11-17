@@ -1,5 +1,8 @@
 package com.wortart.app
 
+import com.wortart.app.data.sync.ProgressSync
+import com.google.firebase.auth.FirebaseAuth
+import com.wortart.app.data.icons.IconStore
 import com.wortart.app.data.sheets.VocabSheetSync
 import android.app.Application
 import com.google.firebase.FirebaseApp
@@ -31,6 +34,7 @@ import com.wortart.app.data.repository.VocabRepositoryImpl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -93,19 +97,57 @@ class WortArtApp : Application() {
         LocalDataResetter(
             database,
             reseed = {
-                VocabSheetSync(this, database).forget()
+                vocabSync.forget()
                 VocabSeeder(this, database).seedIfNeeded()
             },
             clearLocalState = { activityLog.clear() },
         )
     }
 
+    /** The icons from the icon sheet; the saved ones are read here, at the first access. */
+    val iconStore: IconStore by lazy { IconStore(this).also { it.loadSavedNow() } }
+
+    private val progressSync: ProgressSync by lazy {
+        ProgressSync(
+            statsDao = database.userStatsDao(),
+            vocabDao = database.vocabDao(),
+            activityLog = activityLog,
+            firestore = { FirebaseFirestore.getInstance() },
+            currentUid = { if (firebaseConfigured) FirebaseAuth.getInstance().currentUser?.uid else null },
+            context = this,
+        )
+    }
+
+    /** Saves the progress to the account (and merges a copy from another phone) when online. */
+    fun syncProgress(force: Boolean = false) {
+        appScope.launch { progressSync.sync(force) }
+    }
+
+    private val vocabSync: VocabSheetSync by lazy { VocabSheetSync(this, database) }
+
+    /** What the last check of the word sheets found, for the profile page. */
+    val vocabSyncStatus: MutableStateFlow<String> by lazy { MutableStateFlow(vocabSync.lastStatus()) }
+
+    /** Checks the word sheets in the background. Without [force] a recent check is not repeated. */
+    fun syncVocabulary(force: Boolean) {
+        appScope.launch {
+            if (force) vocabSyncStatus.value = "Checking the sheets…"
+            vocabSyncStatus.value = vocabSync.sync(force).message
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
+        // At start and after every sign-in the progress is merged with the copy in the account.
+        if (firebaseConfigured) {
+            FirebaseAuth.getInstance().addAuthStateListener { auth ->
+                if (auth.currentUser != null) syncProgress(force = true)
+            }
+        }
         appScope.launch {
             VocabSeeder(this@WortArtApp, database).seedIfNeeded()
             // Then follow the sheets, so a change in the sheets reaches the app.
-            VocabSheetSync(this@WortArtApp, database).sync()
+            vocabSyncStatus.value = vocabSync.sync(false).message
         }
     }
 }

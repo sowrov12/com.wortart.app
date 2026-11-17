@@ -17,6 +17,7 @@ object FirestorePaths {
     const val USERS = "users"
     const val REFERRAL_CODES = "referralCodes"
     const val INVITATIONS = "invitations"
+    const val PROGRESS = "progress"
 }
 
 class FirestoreUserRepository(private val firestore: FirebaseFirestore) : UserRepository {
@@ -59,6 +60,7 @@ class FirestoreUserRepository(private val firestore: FirebaseFirestore) : UserRe
     override suspend fun deleteProfile(profile: UserProfile): Result<Unit> = resultOf {
         val batch = firestore.batch()
         batch.delete(users.document(profile.uid))
+        batch.delete(firestore.collection(FirestorePaths.PROGRESS).document(profile.uid))
         if (profile.referralCode.isNotBlank()) {
             batch.delete(codes.document(profile.referralCode))
         }

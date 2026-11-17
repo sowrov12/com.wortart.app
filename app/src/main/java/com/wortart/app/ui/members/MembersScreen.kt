@@ -1,5 +1,7 @@
 package com.wortart.app.ui.members
 
+import com.wortart.app.domain.membership.LegalLinks
+import androidx.compose.ui.platform.LocalUriHandler
 import com.wortart.app.ui.components.AppIcon
 import android.content.Context
 import android.content.Intent
@@ -512,7 +514,7 @@ private fun ProfileCard(state: MembersUiState) {
                     Text(text = email, color = WortArtColors.TextSecondary, fontSize = 14.sp)
                 }
                 Text(
-                    text = if (state.isMemberActive) "Premium" else "Free",
+                    text = if (state.isMemberActive) "Membership" else "Free",
                     color = if (state.isMemberActive) WortArtColors.OnGold else WortArtColors.TextSecondary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -541,6 +543,8 @@ data class ProfileSettings(
     val onReminders: (Boolean) -> Unit = {},
     val onReadFlashcards: (Boolean) -> Unit = {},
     val onShowBengali: (Boolean) -> Unit = {},
+    val syncStatus: String = "",
+    val onSyncNow: () -> Unit = {},
 )
 
 @Composable
@@ -603,10 +607,22 @@ private fun SettingsList(
         SwitchRow("🎧", "Read flashcards", settings.readFlashcards, settings.onReadFlashcards)
         RowDivider()
         SwitchRow("🌐", "Bangla language", settings.showBengali, settings.onShowBengali)
+        RowDivider()
+        ProfileRow(
+            emoji = "🔄",
+            title = "Word list from the sheets",
+            subtitle = settings.syncStatus.ifEmpty { "Tap to check the sheets" },
+            onClick = settings.onSyncNow,
+        )
         if (showSupport) {
             RowDivider()
             ProfileRow(emoji = "💬", title = "Support & Feedback", chevron = true, onClick = onContactSupport)
         }
+        RowDivider()
+        val uriHandler = LocalUriHandler.current
+        ProfileRow(emoji = "🔒", title = "Privacy Policy", chevron = true, onClick = { uriHandler.openUri(LegalLinks.PRIVACY) })
+        RowDivider()
+        ProfileRow(emoji = "🗑️", title = "Delete account (web page)", chevron = true, onClick = { uriHandler.openUri(LegalLinks.DELETE_ACCOUNT) })
         RowDivider()
         ProfileRow(emoji = "ℹ️", title = "About App", chevron = true, onClick = onAbout)
         if (showLogout) {

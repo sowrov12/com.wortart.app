@@ -60,6 +60,7 @@ object VocabSeedParser {
             prefixBlankTitle = optional("prefixBlankTitle"),
             antonymMeaning = optional("antonymMeaning"),
             antonymWrong = optional("antonymWrong"),
+            conjugation = optional("conjugation"),
         )
         validate(entity)
         return entity

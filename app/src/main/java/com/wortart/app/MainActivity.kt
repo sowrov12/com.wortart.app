@@ -89,10 +89,11 @@ class MainActivity : ComponentActivity() {
         val settings = AppSettings(this)
 
         setContent {
-            val iconStore = remember { IconStore(applicationContext) }
+            val iconStore = app.iconStore
             val appIcons by iconStore.icons.collectAsState()
             LaunchedEffect(Unit) { iconStore.sync() }
             val showBengali by settings.showBengali.collectAsState()
+            val vocabSyncStatus by app.vocabSyncStatus.collectAsState()
             val readFlashcards by settings.readFlashcards.collectAsState()
             val remindersOn by settings.remindersOn.collectAsState()
 
@@ -216,6 +217,7 @@ class MainActivity : ComponentActivity() {
                                 onOpenCategories = { route = ROUTE_CATEGORY },
                                 onClose = {
                                     speech.stop()
+                                    app.syncProgress(force = true)
                                     route = ROUTE_MAIN
                                 },
                                 modifier = Modifier.safeDrawingPadding(),
@@ -317,6 +319,8 @@ class MainActivity : ComponentActivity() {
                                             onReminders = settings::setRemindersOn,
                                             onReadFlashcards = settings::setReadFlashcards,
                                             onShowBengali = settings::setShowBengali,
+                                            syncStatus = vocabSyncStatus,
+                                            onSyncNow = { app.syncVocabulary(force = true) },
                                         ),
                                         onOpenAdmin = { showAdmin = true },
                                         onOpenFavorites = {
@@ -333,6 +337,13 @@ class MainActivity : ComponentActivity() {
               }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Back in the app after a while: look for changes in the word sheets.
+        (application as WortArtApp).syncVocabulary(force = false)
+        (application as WortArtApp).syncProgress()
     }
 
     private fun toast(message: String) {

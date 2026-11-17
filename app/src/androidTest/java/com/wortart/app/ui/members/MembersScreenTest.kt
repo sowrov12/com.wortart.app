@@ -159,12 +159,12 @@ class MembersScreenTest {
     fun activeMembersSeeTheirMembershipStatus() {
         show(
             signedIn(
-                statusText = "Premium member · until 23 Jan 2027 (8 days left)",
+                statusText = "Membership · until 23 Jan 2027 (8 days left)",
                 isMemberActive = true,
             ),
         )
 
-        composeRule.onNodeWithText("Premium member · until 23 Jan 2027 (8 days left)")
+        composeRule.onNodeWithText("Membership · until 23 Jan 2027 (8 days left)")
             .performScrollTo()
             .assertExists()
     }
@@ -340,15 +340,15 @@ class MembersScreenTest {
         show(signedIn())
 
         composeRule.onNodeWithText("Free").assertExists()
-        composeRule.onNodeWithText("Premium").assertDoesNotExist()
+        composeRule.onNodeWithText("Membership").assertDoesNotExist()
         composeRule.onNodeWithText("👑").assertDoesNotExist()
     }
 
     @Test
     fun anActiveMemberSeesThePremiumBadgeAndTheCrown() {
-        show(signedIn(statusText = "Premium member · until 23 Jan 2027 (8 days left)", isMemberActive = true))
+        show(signedIn(statusText = "Membership · until 23 Jan 2027 (8 days left)", isMemberActive = true))
 
-        composeRule.onNodeWithText("Premium").assertExists()
+        composeRule.onNodeWithText("Membership").assertExists()
         composeRule.onNodeWithText("👑").assertExists()
     }
 
