@@ -576,44 +576,11 @@ private fun SettingsList(
             onClick = onOpenFavorites,
         )
         RowDivider()
-        ProfileRow(
-            emoji = "📴",
-            title = "Offline mode",
-            subtitle = "All set for offline! Words, rules and progress are stored on this device.",
-        )
-        RowDivider()
-        when (voiceStatus) {
-            VoiceStatus.READY -> ProfileRow(
-                emoji = "🔊",
-                title = "German voice",
-                subtitle = "Ready for pronunciation without internet.",
-            )
-            VoiceStatus.CHECKING -> ProfileRow(
-                emoji = "🔊",
-                title = "German voice",
-                subtitle = "Checking…",
-            )
-            VoiceStatus.MISSING -> ProfileRow(
-                emoji = "🔊",
-                title = "German voice",
-                subtitle = "Not installed. Tap to install it for offline audio.",
-                chevron = true,
-                onClick = onFixVoice,
-            )
-        }
-        RowDivider()
         SwitchRow("🔔", "Reminders", settings.reminders, settings.onReminders)
         RowDivider()
         SwitchRow("🎧", "Read flashcards", settings.readFlashcards, settings.onReadFlashcards)
         RowDivider()
         SwitchRow("🌐", "Bangla language", settings.showBengali, settings.onShowBengali)
-        RowDivider()
-        ProfileRow(
-            emoji = "🔄",
-            title = "Word list from the sheets",
-            subtitle = settings.syncStatus.ifEmpty { "Tap to check the sheets" },
-            onClick = settings.onSyncNow,
-        )
         if (showSupport) {
             RowDivider()
             ProfileRow(emoji = "💬", title = "Support & Feedback", chevron = true, onClick = onContactSupport)
