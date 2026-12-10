@@ -346,14 +346,16 @@ private fun ColumnScope.ActiveSession(
         Spacer(Modifier.height(4.dp))
     }
 
-    GoldButton(
-        text = if (state.submitted && state.isLastCard && !state.endless) "Finish" else "Next",
-        // Before an answer, Next skips the card.
-        onClick = if (state.submitted) onNext else menu.onSkip,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-    )
+    // Next / Finish only appears after an option was chosen.
+    if (state.submitted) {
+        GoldButton(
+            text = if (state.isLastCard && !state.endless) "Finish" else "Next",
+            onClick = onNext,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        )
+    }
 }
 
 @Composable
