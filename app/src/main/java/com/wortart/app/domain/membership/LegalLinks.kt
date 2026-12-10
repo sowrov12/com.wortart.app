@@ -5,7 +5,7 @@ package com.wortart.app.domain.membership
  * to the repository and turn on GitHub Pages; change [BASE] if the address is different.
  */
 object LegalLinks {
-    const val BASE = "https://sowrov122.github.io/level-up-app-development/"
+    const val BASE = "https://level-up-app-development-six.vercel.app/"
     const val PRIVACY = BASE + "privacy-policy.html"
     const val DELETE_ACCOUNT = BASE + "delete-account.html"
 }
