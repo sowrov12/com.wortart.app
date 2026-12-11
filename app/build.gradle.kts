@@ -14,7 +14,7 @@ if (file("google-services.json").exists()) {
 
 android {
     namespace = "com.wortart.app"
-    compileSdk = 35
+    compileSdk = 36
 
     // A fixed debug key keeps the SHA-1 fingerprint the same on every build (also on GitHub
     // Actions), which Google Sign-In needs. Debug builds only: never use it for release.
@@ -30,7 +30,7 @@ android {
             }
         }
         // Release signing for the Play Store. Values come from environment variables
-        // (GitHub Actions secrets); nothing is stored in Git.
+        // (GitHub Actions secrets) or from local gradle.properties; nothing is stored in Git.
         create("release") {
             val path = System.getenv("RELEASE_KEYSTORE_PATH")
             if (path != null && file(path).exists()) {
@@ -45,9 +45,9 @@ android {
     defaultConfig {
         applicationId = "com.wortart.app"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        targetSdk = 36
+        versionCode = 2
+        versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
